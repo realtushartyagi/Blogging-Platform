@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:16
+    container_name: aureon_db
+    environment:
+      POSTGRES_USER: ${DB_USER:-aureon}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-aureon_pass}
+      POSTGRES_DB: ${DB_NAME:-aureon_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  backend:
+    build: 
+      context: ./backend
+    container_name: aureon_backend
+    command: python manage.py runserver 0.0.0.0:8000
+    volumes:
+      - ./backend:/app
+    ports:
+      - "8000:8000"
+    environment:
+      - DB_HOST=db
+      - DB_NAME=${DB_NAME:-aureon_db}
+      - DB_USER=${DB_USER:-aureon}
+      - DB_PASSWORD=${DB_PASSWORD:-aureon_pass}
+      - SECRET_KEY=${SECRET_KEY:-local-secret-key}
+      - DEBUG=True
+      - ALLOWED_HOSTS=localhost,127.0.0.1,backend
+      - CORS_ALLOWED_ORIGINS=http://localhost:3000
+    depends_on:
+      - db
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
